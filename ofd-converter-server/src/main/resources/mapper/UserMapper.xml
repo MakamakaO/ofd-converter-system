@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fanny.ofd.mapper.UserMapper">
+
+  <resultMap id="AdminUserResultMap" type="com.fanny.ofd.vo.admin.AdminUserVO">
+    <id column="id" property="id"/>
+    <result column="username" property="username"/>
+    <result column="nickname" property="nickname"/>
+    <result column="email" property="email"/>
+    <result column="role_code" property="role"/>
+    <result column="status" property="status"/>
+    <result column="created_time" property="createTime"/>
+    <result column="updated_time" property="updateTime"/>
+  </resultMap>
+
+  <resultMap id="UserResultMap" type="com.fanny.ofd.entity.User">
+    <id column="id" property="id"/>
+    <result column="username" property="username"/>
+    <result column="password" property="password"/>
+    <result column="nickname" property="nickname"/>
+    <result column="email" property="email"/>
+    <result column="role_code" property="role"/>
+    <result column="status" property="status"/>
+    <result column="created_time" property="createTime"/>
+    <result column="updated_time" property="updateTime"/>
+  </resultMap>
+
+  <sql id="BaseColumn">
+    id, username, password, nickname, email, role_code, status, created_time, updated_time
+  </sql>
+
+  <select id="selectById" resultMap="UserResultMap">
+    select
+    <include refid="BaseColumn"/>
+    from `user`
+    where id = #{id} and deleted = 0
+  </select>
+
+  <select id="selectByUsername" resultMap="UserResultMap">
+    select
+    <include refid="BaseColumn"/>
+    from `user`
+    where username = #{username} and deleted = 0
+    limit 1
+  </select>
+
+  <select id="selectByEmail" resultMap="UserResultMap">
+    select
+    <include refid="BaseColumn"/>
+    from `user`
+    where email = #{email} and deleted = 0
+    limit 1
+  </select>
+
+  <insert id="insert" parameterType="com.fanny.ofd.entity.User" useGeneratedKeys="true" keyProperty="id">
+    insert into `user` (
+      username, password, nickname, email, role_code, status, created_time, updated_time
+    ) values (
+      #{username}, #{password}, #{nickname}, #{email}, #{role}, #{status}, now(), now()
+    )
+  </insert>
+
+  <update id="updateProfileById">
+    update `user`
+    set nickname = #{nickname},
+        email = #{email},
+        updated_time = now()
+    where id = #{id} and deleted = 0
+  </update>
+
+  <update id="updatePasswordById">
+    update `user`
+    set password = #{password},
+        updated_time = now()
+    where id = #{id} and deleted = 0
+  </update>
+
+  <select id="countByAdminCondition" resultType="java.lang.Long">
+    select count(1)
+    from `user`
+    where deleted = 0
+    <if test="keyword != null and keyword != ''">
+      and (
+        username like concat('%', #{keyword}, '%')
+        or nickname like concat('%', #{keyword}, '%')
+        or email like concat('%', #{keyword}, '%')
+      )
+    </if>
+    <if test="status != null and status != ''">
+      and status = #{status}
+    </if>
+    <if test="role != null and role != ''">
+      and role_code = #{role}
+    </if>
+  </select>
+
+  <select id="selectByAdminCondition" resultMap="AdminUserResultMap">
+    select
+      id, username, nickname, email, role_code, status, created_time, updated_time
+    from `user`
+    where deleted = 0
+    <if test="keyword != null and keyword != ''">
+      and (
+        username like concat('%', #{keyword}, '%')
+        or nickname like concat('%', #{keyword}, '%')
+        or email like concat('%', #{keyword}, '%')
+      )
+    </if>
+    <if test="status != null and status != ''">
+      and status = #{status}
+    </if>
+    <if test="role != null and role != ''">
+      and role_code = #{role}
+    </if>
+    order by id desc
+    limit #{pageSize} offset #{offset}
+  </select>
+
+  <update id="updateStatusById">
+    update `user`
+    set status = #{status},
+        updated_time = now()
+    where id = #{id} and deleted = 0
+  </update>
+
+  <update id="markDeletedById">
+    update `user`
+    set deleted = 1,
+        status = 'DISABLED',
+        updated_time = now()
+    where id = #{id} and deleted = 0
+  </update>
+</mapper>

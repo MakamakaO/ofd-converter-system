@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fanny.ofd.mapper.ConvertTaskMapper">
+
+  <resultMap id="AdminTaskResultMap" type="com.fanny.ofd.vo.admin.AdminTaskVO">
+    <id column="id" property="id"/>
+    <result column="task_no" property="taskNo"/>
+    <result column="user_id" property="userId"/>
+    <result column="username" property="username"/>
+    <result column="source_file_id" property="sourceFileId"/>
+    <result column="result_file_id" property="resultFileId"/>
+    <result column="source_file_name" property="sourceFileName"/>
+    <result column="result_file_name" property="resultFileName"/>
+    <result column="source_format" property="sourceFormat"/>
+    <result column="target_format" property="targetFormat"/>
+    <result column="task_status" property="taskStatus"/>
+    <result column="fail_reason" property="failReason"/>
+    <result column="result_file_path" property="resultFilePath"/>
+    <result column="submit_time" property="submitTime"/>
+    <result column="start_time" property="startTime"/>
+    <result column="finish_time" property="finishTime"/>
+    <result column="duration_ms" property="durationMs"/>
+  </resultMap>
+
+  <resultMap id="ConvertTaskResultMap" type="com.fanny.ofd.entity.ConvertTask">
+    <id column="id" property="id"/>
+    <result column="task_no" property="taskNo"/>
+    <result column="user_id" property="userId"/>
+    <result column="source_file_id" property="sourceFileId"/>
+    <result column="result_file_id" property="resultFileId"/>
+    <result column="source_format" property="sourceFormat"/>
+    <result column="target_format" property="targetFormat"/>
+    <result column="task_status" property="taskStatus"/>
+    <result column="fail_reason" property="failReason"/>
+    <result column="result_file_path" property="resultFilePath"/>
+    <result column="submit_time" property="submitTime"/>
+    <result column="start_time" property="startTime"/>
+    <result column="finish_time" property="finishTime"/>
+    <result column="duration_ms" property="durationMs"/>
+    <result column="deleted" property="deleted"/>
+    <result column="created_time" property="createdTime"/>
+    <result column="updated_time" property="updatedTime"/>
+  </resultMap>
+
+  <sql id="BaseColumn">
+    id, task_no, user_id, source_file_id, result_file_id, source_format, target_format, task_status,
+    fail_reason, result_file_path, submit_time, start_time, finish_time, duration_ms, deleted, created_time, updated_time
+  </sql>
+
+  <insert id="insert" parameterType="com.fanny.ofd.entity.ConvertTask" useGeneratedKeys="true" keyProperty="id">
+    insert into `convert_task` (
+      task_no, user_id, source_file_id, result_file_id, source_format, target_format, task_status,
+      fail_reason, result_file_path, submit_time, duration_ms, deleted, created_time, updated_time
+    ) values (
+      #{taskNo}, #{userId}, #{sourceFileId}, #{resultFileId}, #{sourceFormat}, #{targetFormat}, #{taskStatus},
+      #{failReason}, #{resultFilePath}, now(), #{durationMs}, 0, now(), now()
+    )
+  </insert>
+
+  <select id="selectById" resultMap="ConvertTaskResultMap">
+    select
+    <include refid="BaseColumn"/>
+    from `convert_task`
+    where id = #{id} and deleted = 0
+    limit 1
+  </select>
+
+  <select id="selectByCondition" resultMap="ConvertTaskResultMap">
+    select
+    <include refid="BaseColumn"/>
+    from `convert_task`
+    where deleted = 0
+    <if test="!isAdmin">
+      and user_id = #{userId}
+    </if>
+    <if test="taskStatus != null and taskStatus != ''">
+      and task_status = #{taskStatus}
+    </if>
+    <if test="targetFormat != null and targetFormat != ''">
+      and target_format = #{targetFormat}
+    </if>
+    order by id desc
+  </select>
+
+  <update id="updateToProcessing">
+    update `convert_task`
+    set task_status = 'PROCESSING',
+        start_time = #{startTime},
+        updated_time = now()
+    where id = #{id} and deleted = 0
+  </update>
+
+  <update id="updateToSuccess">
+    update `convert_task`
+    set task_status = 'SUCCESS',
+        result_file_id = #{resultFileId},
+        result_file_path = #{resultFilePath},
+        finish_time = #{finishTime},
+        duration_ms = #{durationMs},
+        fail_reason = '',
+        updated_time = now()
+    where id = #{id} and deleted = 0
+  </update>
+
+  <update id="updateToFailed">
+    update `convert_task`
+    set task_status = 'FAILED',
+        fail_reason = #{failReason},
+        finish_time = #{finishTime},
+        duration_ms = #{durationMs},
+        updated_time = now()
+    where id = #{id} and deleted = 0
+  </update>
+
+  <update id="markDeletedById">
+    update `convert_task`
+    set deleted = 1,
+        updated_time = now()
+    where id = #{id} and deleted = 0
+  </update>
+
+  <select id="countByAdminCondition" resultType="java.lang.Long">
+    select count(1)
+    from `convert_task` t
+    left join `user` u on t.user_id = u.id
+    where t.deleted = 0
+    <if test="taskStatus != null and taskStatus != ''">
+      and t.task_status = #{taskStatus}
+    </if>
+    <if test="sourceFormat != null and sourceFormat != ''">
+      and t.source_format = #{sourceFormat}
+    </if>
+    <if test="targetFormat != null and targetFormat != ''">
+      and t.target_format = #{targetFormat}
+    </if>
+    <if test="username != null and username != ''">
+      and u.username like concat('%', #{username}, '%')
+    </if>
+    <if test="taskNo != null and taskNo != ''">
+      and t.task_no like concat('%', #{taskNo}, '%')
+    </if>
+  </select>
+
+  <select id="selectByAdminCondition" resultMap="AdminTaskResultMap">
+    select
+      t.id, t.task_no, t.user_id, u.username, t.source_file_id, t.result_file_id,
+      sf.original_file_name as source_file_name,
+      rf.original_file_name as result_file_name,
+      t.source_format, t.target_format, t.task_status, t.fail_reason, t.result_file_path,
+      t.submit_time, t.start_time, t.finish_time, t.duration_ms
+    from `convert_task` t
+    left join `user` u on t.user_id = u.id
+    left join `file_info` sf on t.source_file_id = sf.id
+    left join `file_info` rf on t.result_file_id = rf.id
+    where t.deleted = 0
+    <if test="taskStatus != null and taskStatus != ''">
+      and t.task_status = #{taskStatus}
+    </if>
+    <if test="sourceFormat != null and sourceFormat != ''">
+      and t.source_format = #{sourceFormat}
+    </if>
+    <if test="targetFormat != null and targetFormat != ''">
+      and t.target_format = #{targetFormat}
+    </if>
+    <if test="username != null and username != ''">
+      and u.username like concat('%', #{username}, '%')
+    </if>
+    <if test="taskNo != null and taskNo != ''">
+      and t.task_no like concat('%', #{taskNo}, '%')
+    </if>
+    order by t.id desc
+    limit #{pageSize} offset #{offset}
+  </select>
+</mapper>

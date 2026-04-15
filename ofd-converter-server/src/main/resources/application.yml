@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ofd-converter-server
+  datasource:
+    url: jdbc:mysql://localhost:3306/ofd_converter?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: root123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 100MB
+
+mybatis:
+  mapper-locations: classpath:/mapper/*.xml
+  type-aliases-package: com.fanny.ofd.entity
+  configuration:
+    map-underscore-to-camel-case: true
+
+jwt:
+  secret: ofd-converter-system-jwt-secret-key-2026-secure-demo
+  expire-minutes: 120
+
+ofd:
+  cors:
+    allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+  file:
+    upload-dir: /Users/fanny/Documents/Code/ofd-converter-system/ofd-converter-server/uploads
+    max-size: 52428800
+    allowed-types: ofd,pdf,txt,doc,docx,xls,xlsx,png,jpg,jpeg,zip
+  convert:
+    output-dir: /Users/fanny/Documents/Code/ofd-converter-system/ofd-converter-server/convert-output
+    thread-pool-size: 4
+  cleanup:
+    cron: 0 0 3 * * ?
+    retention-days: 30

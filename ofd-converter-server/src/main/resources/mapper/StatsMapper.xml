@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fanny.ofd.mapper.StatsMapper">
+
+  <resultMap id="StatsOverviewResultMap" type="com.fanny.ofd.vo.stats.StatsOverviewVO">
+    <result column="total_count" property="totalCount"/>
+    <result column="success_count" property="successCount"/>
+    <result column="failed_count" property="failedCount"/>
+    <result column="success_rate" property="successRate"/>
+    <result column="total_source_file_size" property="totalSourceFileSize"/>
+    <result column="total_result_file_size" property="totalResultFileSize"/>
+  </resultMap>
+
+  <resultMap id="TrendPointResultMap" type="com.fanny.ofd.vo.stats.TrendPointVO">
+    <result column="stat_date" property="date"/>
+    <result column="total_count" property="totalCount"/>
+    <result column="success_count" property="successCount"/>
+    <result column="failed_count" property="failedCount"/>
+  </resultMap>
+
+  <resultMap id="FormatDistributionResultMap" type="com.fanny.ofd.vo.stats.FormatDistributionItemVO">
+    <result column="source_format" property="sourceFormat"/>
+    <result column="target_format" property="targetFormat"/>
+    <result column="total_count" property="totalCount"/>
+    <result column="success_count" property="successCount"/>
+    <result column="failed_count" property="failedCount"/>
+  </resultMap>
+
+  <sql id="OverviewSql">
+    select
+      count(1) as total_count,
+      sum(case when task_status = 'SUCCESS' then 1 else 0 end) as success_count,
+      sum(case when task_status = 'FAILED' then 1 else 0 end) as failed_count,
+      case
+        when count(1) = 0 then 0
+        else round(sum(case when task_status = 'SUCCESS' then 1 else 0 end) * 100.0 / count(1), 2)
+      end as success_rate,
+      coalesce(sum(source_file_size), 0) as total_source_file_size,
+      coalesce(sum(result_file_size), 0) as total_result_file_size
+    from `convert_record`
+    where deleted = 0
+  </sql>
+
+  <select id="selectUserOverview" resultMap="StatsOverviewResultMap">
+    <include refid="OverviewSql"/>
+    and user_id = #{userId}
+  </select>
+
+  <select id="selectSystemOverview" resultMap="StatsOverviewResultMap">
+    <include refid="OverviewSql"/>
+  </select>
+
+  <select id="selectFormatDistribution" resultMap="FormatDistributionResultMap">
+    select
+      source_format,
+      target_format,
+      count(1) as total_count,
+      sum(case when task_status = 'SUCCESS' then 1 else 0 end) as success_count,
+      sum(case when task_status = 'FAILED' then 1 else 0 end) as failed_count
+    from `convert_record`
+    where deleted = 0
+    group by source_format, target_format
+    order by total_count desc, source_format asc, target_format asc
+  </select>
+
+  <select id="selectUserTrend" resultMap="TrendPointResultMap">
+    select
+      cast(converted_time as date) as stat_date,
+      count(1) as total_count,
+      sum(case when task_status = 'SUCCESS' then 1 else 0 end) as success_count,
+      sum(case when task_status = 'FAILED' then 1 else 0 end) as failed_count
+    from `convert_record`
+    where deleted = 0
+      and user_id = #{userId}
+      and converted_time <![CDATA[ >= ]]> #{startTime}
+    group by cast(converted_time as date)
+    order by stat_date asc
+  </select>
+
+  <select id="selectSystemTrend" resultMap="TrendPointResultMap">
+    select
+      cast(converted_time as date) as stat_date,
+      count(1) as total_count,
+      sum(case when task_status = 'SUCCESS' then 1 else 0 end) as success_count,
+      sum(case when task_status = 'FAILED' then 1 else 0 end) as failed_count
+    from `convert_record`
+    where deleted = 0
+      and converted_time <![CDATA[ >= ]]> #{startTime}
+    group by cast(converted_time as date)
+    order by stat_date asc
+  </select>
+</mapper>

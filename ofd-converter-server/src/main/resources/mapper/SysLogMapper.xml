@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fanny.ofd.mapper.SysLogMapper">
+
+  <resultMap id="SysLogResultMap" type="com.fanny.ofd.vo.admin.SysLogVO">
+    <id column="id" property="id"/>
+    <result column="user_id" property="userId"/>
+    <result column="module" property="module"/>
+    <result column="operation" property="operation"/>
+    <result column="method" property="method"/>
+    <result column="request_uri" property="requestUri"/>
+    <result column="username" property="username"/>
+    <result column="ip" property="ip"/>
+    <result column="status" property="status"/>
+    <result column="message" property="message"/>
+    <result column="duration_ms" property="durationMs"/>
+    <result column="create_time" property="createTime"/>
+  </resultMap>
+
+  <resultMap id="SysLogStatsItemResultMap" type="com.fanny.ofd.vo.admin.SysLogStatsItemVO">
+    <result column="operation" property="operation"/>
+    <result column="total_count" property="totalCount"/>
+    <result column="success_count" property="successCount"/>
+    <result column="failed_count" property="failedCount"/>
+  </resultMap>
+
+  <insert id="insert" parameterType="com.fanny.ofd.entity.SysLog" useGeneratedKeys="true" keyProperty="id">
+    insert into `sys_log` (
+      user_id, module, operation, method, request_uri, username, ip,
+      status, message, duration_ms, create_time
+    ) values (
+      #{userId}, #{module}, #{operation}, #{method}, #{requestUri}, #{username}, #{ip},
+      #{status}, #{message}, #{durationMs}, now()
+    )
+  </insert>
+
+  <select id="countByCondition" resultType="java.lang.Long">
+    select count(1)
+    from `sys_log`
+    where 1 = 1
+    <if test="module != null and module != ''">
+      and module = #{module}
+    </if>
+    <if test="operation != null and operation != ''">
+      and operation = #{operation}
+    </if>
+    <if test="status != null and status != ''">
+      and status = #{status}
+    </if>
+    <if test="username != null and username != ''">
+      and username like concat('%', #{username}, '%')
+    </if>
+    <if test="startTime != null">
+      and create_time <![CDATA[ >= ]]> #{startTime}
+    </if>
+    <if test="endTime != null">
+      and create_time <![CDATA[ <= ]]> #{endTime}
+    </if>
+  </select>
+
+  <select id="selectByCondition" resultMap="SysLogResultMap">
+    select
+      id, user_id, module, operation, method, request_uri, username, ip,
+      status, message, duration_ms, create_time
+    from `sys_log`
+    where 1 = 1
+    <if test="module != null and module != ''">
+      and module = #{module}
+    </if>
+    <if test="operation != null and operation != ''">
+      and operation = #{operation}
+    </if>
+    <if test="status != null and status != ''">
+      and status = #{status}
+    </if>
+    <if test="username != null and username != ''">
+      and username like concat('%', #{username}, '%')
+    </if>
+    <if test="startTime != null">
+      and create_time <![CDATA[ >= ]]> #{startTime}
+    </if>
+    <if test="endTime != null">
+      and create_time <![CDATA[ <= ]]> #{endTime}
+    </if>
+    order by id desc
+    limit #{pageSize} offset #{offset}
+  </select>
+
+  <select id="countStats" resultType="java.lang.Long">
+    select count(1)
+    from `sys_log`
+    where 1 = 1
+    <if test="operation != null and operation != ''">
+      and operation = #{operation}
+    </if>
+    <if test="startTime != null">
+      and create_time <![CDATA[ >= ]]> #{startTime}
+    </if>
+    <if test="endTime != null">
+      and create_time <![CDATA[ <= ]]> #{endTime}
+    </if>
+  </select>
+
+  <select id="countStatsByStatus" resultType="java.lang.Long">
+    select count(1)
+    from `sys_log`
+    where status = #{status}
+    <if test="operation != null and operation != ''">
+      and operation = #{operation}
+    </if>
+    <if test="startTime != null">
+      and create_time <![CDATA[ >= ]]> #{startTime}
+    </if>
+    <if test="endTime != null">
+      and create_time <![CDATA[ <= ]]> #{endTime}
+    </if>
+  </select>
+
+  <select id="selectStatsByOperation" resultMap="SysLogStatsItemResultMap">
+    select
+      operation,
+      count(1) as total_count,
+      sum(case when status = 'SUCCESS' then 1 else 0 end) as success_count,
+      sum(case when status = 'FAILED' then 1 else 0 end) as failed_count
+    from `sys_log`
+    where 1 = 1
+    <if test="operation != null and operation != ''">
+      and operation = #{operation}
+    </if>
+    <if test="startTime != null">
+      and create_time <![CDATA[ >= ]]> #{startTime}
+    </if>
+    <if test="endTime != null">
+      and create_time <![CDATA[ <= ]]> #{endTime}
+    </if>
+    group by operation
+    order by total_count desc, operation asc
+  </select>
+</mapper>

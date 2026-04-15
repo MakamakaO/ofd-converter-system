@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fanny.ofd.mapper.ConvertRecordMapper">
+
+  <resultMap id="ConvertRecordResultMap" type="com.fanny.ofd.entity.ConvertRecord">
+    <id column="id" property="id"/>
+    <result column="task_id" property="taskId"/>
+    <result column="task_no" property="taskNo"/>
+    <result column="user_id" property="userId"/>
+    <result column="source_file_id" property="sourceFileId"/>
+    <result column="result_file_id" property="resultFileId"/>
+    <result column="file_name" property="fileName"/>
+    <result column="source_format" property="sourceFormat"/>
+    <result column="target_format" property="targetFormat"/>
+    <result column="task_status" property="taskStatus"/>
+    <result column="download_link" property="downloadLink"/>
+    <result column="source_file_size" property="sourceFileSize"/>
+    <result column="result_file_size" property="resultFileSize"/>
+    <result column="fail_reason" property="failReason"/>
+    <result column="converted_time" property="convertedTime"/>
+    <result column="expire_time" property="expireTime"/>
+    <result column="deleted" property="deleted"/>
+    <result column="created_time" property="createdTime"/>
+    <result column="updated_time" property="updatedTime"/>
+  </resultMap>
+
+  <sql id="BaseColumn">
+    id, task_id, task_no, user_id, source_file_id, result_file_id, file_name, source_format, target_format,
+    task_status, download_link, source_file_size, result_file_size, fail_reason, converted_time, expire_time,
+    deleted, created_time, updated_time
+  </sql>
+
+  <insert id="insert" parameterType="com.fanny.ofd.entity.ConvertRecord" useGeneratedKeys="true" keyProperty="id">
+    insert into `convert_record` (
+      task_id, task_no, user_id, source_file_id, result_file_id, file_name, source_format, target_format,
+      task_status, download_link, source_file_size, result_file_size, fail_reason, converted_time, expire_time,
+      deleted, created_time, updated_time
+    ) values (
+      #{taskId}, #{taskNo}, #{userId}, #{sourceFileId}, #{resultFileId}, #{fileName}, #{sourceFormat}, #{targetFormat},
+      #{taskStatus}, #{downloadLink}, #{sourceFileSize}, #{resultFileSize}, #{failReason}, #{convertedTime}, #{expireTime},
+      0, now(), now()
+    )
+  </insert>
+
+  <update id="updateByTaskId" parameterType="com.fanny.ofd.entity.ConvertRecord">
+    update `convert_record`
+    set result_file_id = #{resultFileId},
+        file_name = #{fileName},
+        task_status = #{taskStatus},
+        download_link = #{downloadLink},
+        result_file_size = #{resultFileSize},
+        fail_reason = #{failReason},
+        converted_time = #{convertedTime},
+        expire_time = #{expireTime},
+        updated_time = now()
+    where task_id = #{taskId} and deleted = 0
+  </update>
+
+  <select id="selectById" resultMap="ConvertRecordResultMap">
+    select <include refid="BaseColumn"/>
+    from `convert_record`
+    where id = #{id} and deleted = 0
+    limit 1
+  </select>
+
+  <select id="selectByTaskId" resultMap="ConvertRecordResultMap">
+    select <include refid="BaseColumn"/>
+    from `convert_record`
+    where task_id = #{taskId} and deleted = 0
+    limit 1
+  </select>
+
+  <select id="countByCondition" resultType="java.lang.Long">
+    select count(1)
+    from `convert_record`
+    where deleted = 0
+    <if test="!isAdmin">
+      and user_id = #{userId}
+    </if>
+    <if test="sourceFormat != null and sourceFormat != ''">
+      and source_format = #{sourceFormat}
+    </if>
+    <if test="targetFormat != null and targetFormat != ''">
+      and target_format = #{targetFormat}
+    </if>
+    <if test="startTime != null">
+      and converted_time <![CDATA[ >= ]]> #{startTime}
+    </if>
+    <if test="endTime != null">
+      and converted_time <![CDATA[ <= ]]> #{endTime}
+    </if>
+  </select>
+
+  <select id="selectByCondition" resultMap="ConvertRecordResultMap">
+    select <include refid="BaseColumn"/>
+    from `convert_record`
+    where deleted = 0
+    <if test="!isAdmin">
+      and user_id = #{userId}
+    </if>
+    <if test="sourceFormat != null and sourceFormat != ''">
+      and source_format = #{sourceFormat}
+    </if>
+    <if test="targetFormat != null and targetFormat != ''">
+      and target_format = #{targetFormat}
+    </if>
+    <if test="startTime != null">
+      and converted_time <![CDATA[ >= ]]> #{startTime}
+    </if>
+    <if test="endTime != null">
+      and converted_time <![CDATA[ <= ]]> #{endTime}
+    </if>
+    order by id desc
+    limit #{pageSize} offset #{offset}
+  </select>
+
+  <update id="markDeletedById">
+    update `convert_record`
+    set deleted = 1,
+        updated_time = now()
+    where id = #{id} and deleted = 0
+  </update>
+
+  <select id="selectExpiredRecords" resultMap="ConvertRecordResultMap">
+    select <include refid="BaseColumn"/>
+    from `convert_record`
+    where deleted = 0
+      and (
+        (expire_time is not null and expire_time <![CDATA[ <= ]]> #{expireBefore})
+        or (expire_time is null and converted_time <![CDATA[ <= ]]> #{expireBefore})
+      )
+    order by id asc
+  </select>
+</mapper>

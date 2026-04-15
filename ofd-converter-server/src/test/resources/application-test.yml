@@ -1,0 +1,39 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:ofd_converter;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;NON_KEYWORDS=USER
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 100MB
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema-h2.sql
+      data-locations: classpath:data-h2.sql
+
+mybatis:
+  mapper-locations: classpath:/mapper/*.xml
+  type-aliases-package: com.fanny.ofd.entity
+  configuration:
+    map-underscore-to-camel-case: true
+
+jwt:
+  secret: ofd-converter-system-jwt-secret-key-2026-secure-demo
+  expire-minutes: 120
+
+ofd:
+  cors:
+    allowed-origins: http://localhost:5173,http://127.0.0.1:5173
+  file:
+    upload-dir: ${java.io.tmpdir}/ofd-converter-test-uploads
+    max-size: 52428800
+    allowed-types: ofd,pdf,txt,doc,docx,xls,xlsx,png,jpg,jpeg,zip
+  convert:
+    output-dir: ${java.io.tmpdir}/ofd-converter-test-output
+    thread-pool-size: 2
+  cleanup:
+    cron: 0 0 3 * * ?
+    retention-days: 30

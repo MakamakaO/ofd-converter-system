@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fanny.ofd.mapper.FileInfoMapper">
+
+  <resultMap id="AdminFileResultMap" type="com.fanny.ofd.vo.admin.AdminFileVO">
+    <id column="id" property="id"/>
+    <result column="user_id" property="userId"/>
+    <result column="username" property="username"/>
+    <result column="original_file_name" property="originalFileName"/>
+    <result column="stored_file_name" property="storedFileName"/>
+    <result column="file_ext" property="fileExt"/>
+    <result column="file_size" property="fileSize"/>
+    <result column="file_status" property="fileStatus"/>
+    <result column="file_path" property="filePath"/>
+    <result column="created_time" property="createdTime"/>
+  </resultMap>
+
+  <resultMap id="FileInfoResultMap" type="com.fanny.ofd.entity.FileInfo">
+    <id column="id" property="id"/>
+    <result column="user_id" property="userId"/>
+    <result column="original_file_name" property="originalFileName"/>
+    <result column="stored_file_name" property="storedFileName"/>
+    <result column="file_ext" property="fileExt"/>
+    <result column="mime_type" property="mimeType"/>
+    <result column="file_size" property="fileSize"/>
+    <result column="file_path" property="filePath"/>
+    <result column="file_status" property="fileStatus"/>
+    <result column="deleted" property="deleted"/>
+    <result column="created_time" property="createdTime"/>
+    <result column="updated_time" property="updatedTime"/>
+  </resultMap>
+
+  <sql id="BaseColumn">
+    id, user_id, original_file_name, stored_file_name, file_ext, mime_type, file_size, file_path, file_status, deleted, created_time, updated_time
+  </sql>
+
+  <insert id="insert" parameterType="com.fanny.ofd.entity.FileInfo" useGeneratedKeys="true" keyProperty="id">
+    insert into `file_info` (
+      user_id, original_file_name, stored_file_name, file_ext, mime_type, file_size, file_path, file_status, deleted, created_time, updated_time
+    ) values (
+      #{userId}, #{originalFileName}, #{storedFileName}, #{fileExt}, #{mimeType}, #{fileSize}, #{filePath}, #{fileStatus}, 0, now(), now()
+    )
+  </insert>
+
+  <select id="selectById" resultMap="FileInfoResultMap">
+    select
+    <include refid="BaseColumn"/>
+    from `file_info`
+    where id = #{id} and deleted = 0
+    limit 1
+  </select>
+
+  <select id="selectByCondition" resultMap="FileInfoResultMap">
+    select
+    <include refid="BaseColumn"/>
+    from `file_info`
+    where deleted = 0
+    <if test="!isAdmin">
+      and user_id = #{userId}
+    </if>
+    <if test="fileExt != null and fileExt != ''">
+      and file_ext = #{fileExt}
+    </if>
+    order by id desc
+  </select>
+
+  <update id="markDeletedById">
+    update `file_info`
+    set deleted = 1,
+        file_status = 'DELETED',
+        updated_time = now()
+    where id = #{id} and deleted = 0
+  </update>
+
+  <select id="countByAdminCondition" resultType="java.lang.Long">
+    select count(1)
+    from `file_info` f
+    left join `user` u on f.user_id = u.id
+    where f.deleted = 0
+    <if test="keyword != null and keyword != ''">
+      and (
+        f.original_file_name like concat('%', #{keyword}, '%')
+        or f.stored_file_name like concat('%', #{keyword}, '%')
+      )
+    </if>
+    <if test="fileExt != null and fileExt != ''">
+      and f.file_ext = #{fileExt}
+    </if>
+    <if test="username != null and username != ''">
+      and u.username like concat('%', #{username}, '%')
+    </if>
+  </select>
+
+  <select id="selectByAdminCondition" resultMap="AdminFileResultMap">
+    select
+      f.id, f.user_id, u.username, f.original_file_name, f.stored_file_name, f.file_ext,
+      f.file_size, f.file_status, f.file_path, f.created_time
+    from `file_info` f
+    left join `user` u on f.user_id = u.id
+    where f.deleted = 0
+    <if test="keyword != null and keyword != ''">
+      and (
+        f.original_file_name like concat('%', #{keyword}, '%')
+        or f.stored_file_name like concat('%', #{keyword}, '%')
+      )
+    </if>
+    <if test="fileExt != null and fileExt != ''">
+      and f.file_ext = #{fileExt}
+    </if>
+    <if test="username != null and username != ''">
+      and u.username like concat('%', #{username}, '%')
+    </if>
+    order by f.id desc
+    limit #{pageSize} offset #{offset}
+  </select>
+
+  <select id="selectExpiredFiles" resultMap="FileInfoResultMap">
+    select
+    <include refid="BaseColumn"/>
+    from `file_info`
+    where deleted = 0
+      and created_time <![CDATA[ <= ]]> #{expireBefore}
+    order by id asc
+  </select>
+</mapper>
